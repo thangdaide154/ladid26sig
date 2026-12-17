@@ -1054,7 +1054,7 @@
             <span class="font-bold text-slate-700">Tổng thanh toán Sale Tết:</span>
             <div class="text-right">
               <span id="order-total-display" class="text-[16px] font-black text-red-600">4.825.000đ</span>
-              <span id="order-addon-note" class="block text-[10px] text-emerald-700 font-bold">Đã chọn 3 món 10K (+30.000đ) + Freeship</span>
+              <span id="order-addon-note" class="block text-[10px] text-emerald-700 font-bold">Đã chọn 3 món 10K (+30.000đ)</span>
             </div>
           </div>
 
@@ -1124,7 +1124,7 @@
         <div id="sticky-offer-line" class="flex items-center gap-1 text-[9.5px] font-bold text-amber-300 leading-none whitespace-nowrap">
           <span>🧧 Kèm 3 món 10K</span>
           <span class="text-white/30">•</span>
-          <span class="text-emerald-300">Freeship</span>
+          <span class="text-emerald-300">Ưu đãi Sale Tết</span>
         </div>
         <div class="flex items-baseline gap-1.5 mt-1 flex-wrap">
           <span id="sticky-price" class="text-[16.5px] font-black text-white leading-none tracking-tight whitespace-nowrap">4.825.000đ</span>
@@ -1168,7 +1168,7 @@
     <img id="lightbox-img" src="" alt="" class="max-w-full max-h-[88vh] rounded-xl object-contain">
   </div>
 
-  <!-- POPUP CHƯƠNG TRÌNH LÌ XÌ TẾT (TỰ HIỆN SAU 6 GIÂY, 6 PHONG BAO 50K - 200K + FREESHIP) -->
+  <!-- POPUP CHƯƠNG TRÌNH LÌ XÌ TẾT (TỰ HIỆN SAU 6 GIÂY, 6 PHONG BAO: 50K-200K HOẶC FREESHIP) -->
   <div id="lixi-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden items-center justify-center p-3">
     <div class="lixi-pop relative max-w-[390px] w-full rounded-3xl overflow-hidden shadow-2xl border-2 border-amber-400 bg-gradient-to-b from-[#991B1B] via-[#7F1D1D] to-[#450A0A] text-white">
       <!-- Nút đóng -->
@@ -1194,7 +1194,7 @@
         <div class="bg-gradient-to-r from-amber-300 via-yellow-200 to-amber-300 text-[#450A0A] rounded-2xl p-3 text-center shadow-lg border border-white/60">
           <p class="text-[10px] font-black uppercase tracking-wider">🎉 Chúc mừng bạn mở trúng</p>
           <p class="mt-0.5 text-[20px] font-black text-red-700 leading-tight">
-            LÌ XÌ <span id="lixi-win-amount">150.000đ</span> + FREESHIP
+            <span id="lixi-win-amount">LÌ XÌ 150.000đ</span>
           </p>
           <p class="mt-0.5 text-[11px] font-bold text-[#450A0A]/90">
             Quà lì xì đã được ghi nhận kèm đơn hàng của bạn!
@@ -1289,8 +1289,23 @@
       links.forEach(el => { if (el) el.href = 'tel:' + SHOP_CONFIG.HOTLINE; });
     })();
 
-    // Trạng thái Lì Xì Tết (50K - 200K + Freeship)
-    let appliedLixiAmount = Number(localStorage.getItem('rowanto_d26_lixi_amount') || '0');
+    // Trạng thái Lì Xì Tết (1 trong 6 phong bao: 50K / 80K / 100K / 150K / 200K hoặc Freeship)
+    const LIXI_POOL = [
+      { id: '50k', amount: 50000, cardMain: '50K', cardSub: 'Lì xì Tết', resultTitle: 'LÌ XÌ 50.000đ', orderLabel: '50.000đ', shortLabel: '50K' },
+      { id: '80k', amount: 80000, cardMain: '80K', cardSub: 'Lì xì Tết', resultTitle: 'LÌ XÌ 80.000đ', orderLabel: '80.000đ', shortLabel: '80K' },
+      { id: '100k', amount: 100000, cardMain: '100K', cardSub: 'Lì xì Tết', resultTitle: 'LÌ XÌ 100.000đ', orderLabel: '100.000đ', shortLabel: '100K' },
+      { id: '150k', amount: 150000, cardMain: '150K', cardSub: 'Lì xì Tết', resultTitle: 'LÌ XÌ 150.000đ', orderLabel: '150.000đ', shortLabel: '150K' },
+      { id: '200k', amount: 200000, cardMain: '200K', cardSub: 'Lì xì Tết', resultTitle: 'LÌ XÌ 200.000đ', orderLabel: '200.000đ', shortLabel: '200K' },
+      { id: 'freeship', amount: 0, cardMain: 'FREESHIP', cardSub: 'Miễn phí ship', resultTitle: 'LÌ XÌ FREESHIP', orderLabel: 'Freeship toàn quốc', shortLabel: 'Freeship' }
+    ];
+    let appliedLixiPrize = (() => {
+      try {
+        const savedId = localStorage.getItem('rowanto_d26_lixi_prize_id');
+        return LIXI_POOL.find(p => p.id === savedId) || null;
+      } catch (e) {
+        return null;
+      }
+    })();
 
     // Tính toán & đồng bộ giá giữa Form (3 món 10K/món + Lì Xì), Tổng thanh toán và Sticky Bottom
     function getOrderPricingState() {
@@ -1305,13 +1320,13 @@
       const addonSaleTotal = addonEls.reduce((sum, el) => sum + Number(el.dataset.sale || 10000), 0);
       const addonOrigTotal = addonEls.reduce((sum, el) => sum + Number(el.dataset.orig || 0), 0);
 
-      const lixiPrize = appliedLixiAmount > 0 ? appliedLixiAmount : 0;
+      const lixiPrize = appliedLixiPrize;
       const totalSale = baseSale + addonSaleTotal;
       const totalOrig = baseOrig + addonOrigTotal;
 
       const parts = [`${baseName} (${formatVND(baseSale)})`];
       if (addonCount > 0) parts.push(`${addonCount} món 10K [${addonNames.join(', ')}] (+${formatVND(addonSaleTotal)})`);
-      if (lixiPrize > 0) parts.push(`Lì xì đã mở: ${formatVND(lixiPrize)} + Freeship`);
+      if (lixiPrize) parts.push(`Lì xì đã mở: ${lixiPrize.orderLabel}`);
       const productLabel = `${parts.join(' + ')} = ${formatVND(totalSale)}`;
 
       return { baseName, baseSale, baseOrig, addonCount, addonNames, addonSaleTotal, addonOrigTotal, lixiPrize, totalSale, totalOrig, productLabel };
@@ -1335,37 +1350,37 @@
         const addonText = state.addonCount > 0
           ? `Đã chọn ${state.addonCount} món 10K (+${formatVND(state.addonSaleTotal)})`
           : 'Chưa chọn món 10.000đ';
-        const lixiText = state.lixiPrize > 0 ? ` • Kèm Lì xì ${Math.round(state.lixiPrize / 1000)}K` : '';
-        addonNoteEl.textContent = `${addonText}${lixiText} + Freeship`;
+        const lixiText = state.lixiPrize ? ` • Lì xì: ${state.lixiPrize.shortLabel}` : '';
+        addonNoteEl.textContent = `${addonText}${lixiText}`;
       }
       if (offerLineEl) {
-        if (state.lixiPrize > 0) {
-          offerLineEl.innerHTML = `<span>🧧 Lì xì ${Math.round(state.lixiPrize / 1000)}K</span><span class="text-white/30">•</span><span class="text-emerald-300">Freeship</span>`;
+        if (state.lixiPrize) {
+          const secondTag = state.addonCount > 0 ? `Kèm ${state.addonCount} món 10K` : 'Ưu đãi Sale Tết';
+          offerLineEl.innerHTML = `<span>🧧 Lì xì: ${state.lixiPrize.shortLabel}</span><span class="text-white/30">•</span><span class="text-emerald-300">${secondTag}</span>`;
         } else {
           offerLineEl.innerHTML = state.addonCount > 0
-            ? `<span>🧧 Kèm ${state.addonCount} món 10K</span><span class="text-white/30">•</span><span class="text-emerald-300">Freeship</span>`
-            : '<span>🧧 Ưu đãi Sale Tết</span><span class="text-white/30">•</span><span class="text-emerald-300">Freeship</span>';
+            ? `<span>🧧 Kèm ${state.addonCount} món 10K</span><span class="text-white/30">•</span><span class="text-emerald-300">Ưu đãi Sale Tết</span>`
+            : '<span>🧧 Ưu đãi Sale Tết</span><span class="text-white/30">•</span><span class="text-emerald-300">Ưu đãi Sale Tết</span>';
         }
       }
       if (toggleBtn) {
         toggleBtn.textContent = state.addonCount === 3 ? 'Bỏ chọn hết' : 'Chọn cả 3 (30K)';
       }
       if (lixiRowEl) {
-        if (state.lixiPrize > 0) {
-          lixiRowEl.innerHTML = `<span class="font-bold text-emerald-800">🧧 Lì xì Tết đã mở:</span><span class="font-black text-red-600">${formatVND(state.lixiPrize)} + Freeship</span>`;
+        if (state.lixiPrize) {
+          lixiRowEl.innerHTML = `<span class="font-bold text-emerald-800">🧧 Lì xì Tết đã mở:</span><span class="font-black text-red-600">${state.lixiPrize.orderLabel}</span>`;
         } else {
           lixiRowEl.innerHTML = `<span class="font-bold text-[#450A0A]">🧧 Lì xì Tết may mắn:</span><button type="button" id="order-lixi-action" onclick="openLixiModal()" class="font-black text-red-600 underline shrink-0">Mở bao ngay →</button>`;
         }
       }
       if (heroLixiText) {
-        heroLixiText.textContent = state.lixiPrize > 0
-          ? `Đã mở Lì Xì Tết ${formatVND(state.lixiPrize)} + Freeship`
+        heroLixiText.textContent = state.lixiPrize
+          ? `Đã mở Lì Xì Tết: ${state.lixiPrize.orderLabel}`
           : 'Mở Lì Xì Tết may mắn ngay';
       }
     }
 
-    // 2D. Chương trình Lì Xì Tết (6 phong bao 50K - 200K + Freeship, tự mở sau 6 giây)
-    const LIXI_POOL = [50000, 80000, 100000, 120000, 150000, 200000];
+    // 2D. Chương trình Lì Xì Tết (6 phong bao: 50K-200K hoặc Freeship, tự mở sau 6 giây)
     const LIXI_WORDS = ['PHÚC', 'LỘC', 'THỌ', 'AN', 'KHANG', 'TÀI'];
     let currentLixiShuffled = [];
     let lixiOpenedInModal = false;
@@ -1375,12 +1390,12 @@
       const resultBox = document.getElementById('lixi-result');
       if (!grid) return;
 
-      // Xáo trộn 6 mệnh giá (50K - 200K)
+      // Xáo trộn 6 phong bao (5 mệnh giá 50K - 200K và 1 bao Freeship)
       currentLixiShuffled = [...LIXI_POOL].sort(() => Math.random() - 0.5);
       lixiOpenedInModal = false;
       if (resultBox) resultBox.classList.add('hidden');
 
-      grid.innerHTML = currentLixiShuffled.map((amt, idx) => `
+      grid.innerHTML = currentLixiShuffled.map((prize, idx) => `
         <button type="button" id="lixi-env-${idx}" onclick="pickLixiEnvelope(${idx})"
           class="lixi-envelope-idle group relative rounded-2xl bg-gradient-to-b from-red-600 via-red-700 to-[#5C0D0D] border-2 border-amber-300/90 p-2.5 pt-4 pb-3 flex flex-col items-center justify-between shadow-lg active:scale-95 transition"
           style="animation-delay: ${idx * 0.15}s;">
@@ -1396,15 +1411,15 @@
     function pickLixiEnvelope(chosenIdx) {
       if (lixiOpenedInModal) return;
       lixiOpenedInModal = true;
-      const winAmount = currentLixiShuffled[chosenIdx] || 100000;
+      const winPrize = currentLixiShuffled[chosenIdx] || LIXI_POOL[2];
 
-      // Lưu lì xì đã trúng và áp dụng ngay vào giá đơn hàng
-      appliedLixiAmount = winAmount;
-      try { localStorage.setItem('rowanto_d26_lixi_amount', String(winAmount)); } catch (e) {}
+      // Lưu 1 lựa chọn lì xì đã trúng và đồng bộ hiển thị vào đơn hàng
+      appliedLixiPrize = winPrize;
+      try { localStorage.setItem('rowanto_d26_lixi_prize_id', winPrize.id); } catch (e) {}
       syncStickyPrice();
 
       // Mở hiển thị tất cả 6 phong bao (làm nổi bật bao đã chọn)
-      currentLixiShuffled.forEach((amt, idx) => {
+      currentLixiShuffled.forEach((prize, idx) => {
         const btn = document.getElementById(`lixi-env-${idx}`);
         if (!btn) return;
         btn.classList.remove('lixi-envelope-idle');
@@ -1413,29 +1428,29 @@
           btn.className = 'rounded-2xl bg-gradient-to-b from-amber-200 via-yellow-100 to-amber-300 border-2 border-white ring-4 ring-amber-400/60 p-2 py-3 flex flex-col items-center justify-center shadow-xl scale-[1.04] transition';
           btn.innerHTML = `
             <span class="text-[9px] font-black uppercase bg-red-600 text-white px-1.5 py-0.5 rounded">TRÚNG</span>
-            <span class="mt-1 text-[13.5px] font-black text-red-700 leading-tight">${Math.round(amt / 1000)}K</span>
-            <span class="text-[9.5px] font-extrabold text-[#450A0A]">+ Freeship</span>
+            <span class="mt-1 ${prize.id === 'freeship' ? 'text-[12px]' : 'text-[14px]'} font-black text-red-700 leading-tight">${prize.cardMain}</span>
+            <span class="text-[9px] font-extrabold text-[#450A0A]">${prize.cardSub}</span>
           `;
         } else {
           btn.className = 'rounded-2xl bg-[#450A0A]/80 border border-amber-300/30 p-2 py-3 flex flex-col items-center justify-center opacity-60 transition';
           btn.innerHTML = `
             <span class="text-[9px] font-bold text-amber-200/80">${LIXI_WORDS[idx]}</span>
-            <span class="mt-1 text-[12px] font-black text-amber-300">${Math.round(amt / 1000)}K</span>
-            <span class="text-[9px] text-amber-100/75">+ Freeship</span>
+            <span class="mt-1 ${prize.id === 'freeship' ? 'text-[11px]' : 'text-[12.5px]'} font-black text-amber-300 leading-tight">${prize.cardMain}</span>
+            <span class="text-[8.5px] text-amber-100/75">${prize.cardSub}</span>
           `;
         }
       });
 
       const winEl = document.getElementById('lixi-win-amount');
       const resultBox = document.getElementById('lixi-result');
-      if (winEl) winEl.textContent = formatVND(winAmount);
+      if (winEl) winEl.textContent = winPrize.resultTitle;
       if (resultBox) resultBox.classList.remove('hidden');
     }
 
     function openLixiModal() {
       const modal = document.getElementById('lixi-modal');
       if (!modal) return;
-      if (appliedLixiAmount > 0) {
+      if (appliedLixiPrize) {
         // Nếu đã mở trúng trước đó, hiển thị lại kết quả đã trúng
         const grid = document.getElementById('lixi-grid');
         const resultBox = document.getElementById('lixi-result');
@@ -1443,11 +1458,11 @@
         if (grid) {
           grid.innerHTML = `
             <div class="col-span-3 rounded-2xl bg-white/10 border border-amber-300/40 p-3 text-center text-[12px] text-amber-100">
-              Bạn đã mở phong bao lì xì và nhận ưu đãi <strong class="text-amber-300">${formatVND(appliedLixiAmount)} + Freeship</strong> kèm đơn hàng!
+              Bạn đã mở phong bao lì xì và nhận ưu đãi <strong class="text-amber-300">${appliedLixiPrize.orderLabel}</strong> kèm đơn hàng!
             </div>
           `;
         }
-        if (winEl) winEl.textContent = formatVND(appliedLixiAmount);
+        if (winEl) winEl.textContent = appliedLixiPrize.resultTitle;
         if (resultBox) resultBox.classList.remove('hidden');
       } else {
         renderLixiEnvelopes();
@@ -1475,7 +1490,7 @@
     // Tự động bật Popup Lì Xì sau 6 giây khi khách hàng vào trang
     (function scheduleLixiPopup() {
       setTimeout(() => {
-        if (appliedLixiAmount > 0) return;
+        if (appliedLixiPrize) return;
         try {
           if (sessionStorage.getItem('rowanto_d26_lixi_dismissed') === '1') return;
         } catch (e) {}
