@@ -1184,9 +1184,6 @@
         <h3 class="mt-2 text-[19px] font-black text-amber-200 leading-tight">
           CHỌN 1 PHONG BAO LÌ XÌ MAY MẮN
         </h3>
-        <p class="mt-1 text-[11.5px] text-amber-100/90 leading-snug">
-          Nhận ngay tiền mặt <strong class="text-yellow-300">50.000đ – 200.000đ + Freeship</strong> trừ thẳng vào đơn hàng!
-        </p>
       </div>
 
       <!-- 6 Phong Bao Lì Xì (Grid 3x2) -->
@@ -1200,11 +1197,11 @@
             LÌ XÌ <span id="lixi-win-amount">150.000đ</span> + FREESHIP
           </p>
           <p class="mt-0.5 text-[11px] font-bold text-[#450A0A]/90">
-            Đã tự động trừ trực tiếp vào đơn hàng của bạn!
+            Quà lì xì đã được ghi nhận kèm đơn hàng của bạn!
           </p>
         </div>
         <button type="button" onclick="applyLixiAndScroll()" class="cta-attention cta-always w-full py-3 rounded-xl bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-400 text-[#450A0A] font-black text-[13px] shadow-lg active:scale-[0.98] transition">
-          ÁP DỤNG LÌ XÌ &amp; ĐẶT HÀNG NGAY →
+          NHẬN LÌ XÌ &amp; ĐẶT HÀNG NGAY →
         </button>
       </div>
     </div>
@@ -1308,16 +1305,16 @@
       const addonSaleTotal = addonEls.reduce((sum, el) => sum + Number(el.dataset.sale || 10000), 0);
       const addonOrigTotal = addonEls.reduce((sum, el) => sum + Number(el.dataset.orig || 0), 0);
 
-      const lixiDiscount = appliedLixiAmount > 0 ? appliedLixiAmount : 0;
-      const totalSale = Math.max(0, baseSale + addonSaleTotal - lixiDiscount);
+      const lixiPrize = appliedLixiAmount > 0 ? appliedLixiAmount : 0;
+      const totalSale = baseSale + addonSaleTotal;
       const totalOrig = baseOrig + addonOrigTotal;
 
       const parts = [`${baseName} (${formatVND(baseSale)})`];
       if (addonCount > 0) parts.push(`${addonCount} món 10K [${addonNames.join(', ')}] (+${formatVND(addonSaleTotal)})`);
-      if (lixiDiscount > 0) parts.push(`Lì xì Tết (-${formatVND(lixiDiscount)} + Freeship)`);
+      if (lixiPrize > 0) parts.push(`Lì xì đã mở: ${formatVND(lixiPrize)} + Freeship`);
       const productLabel = `${parts.join(' + ')} = ${formatVND(totalSale)}`;
 
-      return { baseName, baseSale, baseOrig, addonCount, addonNames, addonSaleTotal, addonOrigTotal, lixiDiscount, totalSale, totalOrig, productLabel };
+      return { baseName, baseSale, baseOrig, addonCount, addonNames, addonSaleTotal, addonOrigTotal, lixiPrize, totalSale, totalOrig, productLabel };
     }
 
     function syncStickyPrice() {
@@ -1338,12 +1335,12 @@
         const addonText = state.addonCount > 0
           ? `Đã chọn ${state.addonCount} món 10K (+${formatVND(state.addonSaleTotal)})`
           : 'Chưa chọn món 10.000đ';
-        const lixiText = state.lixiDiscount > 0 ? ` • Đã trừ Lì xì -${Math.round(state.lixiDiscount / 1000)}K` : '';
+        const lixiText = state.lixiPrize > 0 ? ` • Kèm Lì xì ${Math.round(state.lixiPrize / 1000)}K` : '';
         addonNoteEl.textContent = `${addonText}${lixiText} + Freeship`;
       }
       if (offerLineEl) {
-        if (state.lixiDiscount > 0) {
-          offerLineEl.innerHTML = `<span>🧧 Lì xì -${Math.round(state.lixiDiscount / 1000)}K</span><span class="text-white/30">•</span><span class="text-emerald-300">Freeship</span>`;
+        if (state.lixiPrize > 0) {
+          offerLineEl.innerHTML = `<span>🧧 Lì xì ${Math.round(state.lixiPrize / 1000)}K</span><span class="text-white/30">•</span><span class="text-emerald-300">Freeship</span>`;
         } else {
           offerLineEl.innerHTML = state.addonCount > 0
             ? `<span>🧧 Kèm ${state.addonCount} món 10K</span><span class="text-white/30">•</span><span class="text-emerald-300">Freeship</span>`
@@ -1354,15 +1351,15 @@
         toggleBtn.textContent = state.addonCount === 3 ? 'Bỏ chọn hết' : 'Chọn cả 3 (30K)';
       }
       if (lixiRowEl) {
-        if (state.lixiDiscount > 0) {
-          lixiRowEl.innerHTML = `<span class="font-bold text-emerald-800">🧧 Đã áp dụng Lì Xì Tết:</span><span class="font-black text-red-600">-${formatVND(state.lixiDiscount)} + Freeship</span>`;
+        if (state.lixiPrize > 0) {
+          lixiRowEl.innerHTML = `<span class="font-bold text-emerald-800">🧧 Lì xì Tết đã mở:</span><span class="font-black text-red-600">${formatVND(state.lixiPrize)} + Freeship</span>`;
         } else {
           lixiRowEl.innerHTML = `<span class="font-bold text-[#450A0A]">🧧 Lì xì Tết (50K–200K + Freeship):</span><button type="button" id="order-lixi-action" onclick="openLixiModal()" class="font-black text-red-600 underline shrink-0">Mở bao ngay →</button>`;
         }
       }
       if (heroLixiText) {
-        heroLixiText.textContent = state.lixiDiscount > 0
-          ? `Đã nhận Lì Xì Tết -${formatVND(state.lixiDiscount)} + Freeship`
+        heroLixiText.textContent = state.lixiPrize > 0
+          ? `Đã mở Lì Xì Tết ${formatVND(state.lixiPrize)} + Freeship`
           : 'Mở Lì Xì Tết 50K – 200K + Freeship ngay';
       }
     }
@@ -1446,7 +1443,7 @@
         if (grid) {
           grid.innerHTML = `
             <div class="col-span-3 rounded-2xl bg-white/10 border border-amber-300/40 p-3 text-center text-[12px] text-amber-100">
-              Bạn đã mở phong bao lì xì và đang được giảm <strong class="text-amber-300">${formatVND(appliedLixiAmount)} + Freeship</strong>!
+              Bạn đã mở phong bao lì xì và nhận ưu đãi <strong class="text-amber-300">${formatVND(appliedLixiAmount)} + Freeship</strong> kèm đơn hàng!
             </div>
           `;
         }
