@@ -122,11 +122,19 @@
       100% { opacity: 1; transform: scale(1) translateY(0); }
     }
     .lixi-pop { animation: lixiPopIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
-    @keyframes lixiFloat {
-      0%, 100% { transform: translateY(0); }
-      50% { transform: translateY(-3px); }
+    @keyframes lixiShake {
+      0%, 58%, 100% { transform: rotate(0deg) translateY(0) scale(1); }
+      10%, 30% { transform: rotate(-4.5deg) translateY(-2px) scale(1.02); }
+      20%, 40% { transform: rotate(4.5deg) translateY(-2px) scale(1.02); }
+      50% { transform: rotate(-2deg) translateY(0) scale(1.01); }
     }
-    .lixi-envelope-idle { animation: lixiFloat 2.4s ease-in-out infinite; }
+    .lixi-envelope-idle {
+      transform-origin: 50% 60%;
+      animation: lixiShake 1.8s ease-in-out infinite;
+    }
+    .lixi-envelope-idle:hover {
+      animation-duration: 0.95s;
+    }
 
     @media (prefers-reduced-motion: reduce) {
       .reveal-item, .reveal-pop { opacity: 1 !important; transform: none !important; transition: none !important; }
@@ -1170,7 +1178,7 @@
 
   <!-- POPUP CHƯƠNG TRÌNH LÌ XÌ TẾT (TỰ HIỆN SAU 6 GIÂY, 6 PHONG BAO: 50K-200K HOẶC FREESHIP) -->
   <div id="lixi-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden items-center justify-center p-3">
-    <div class="lixi-pop relative max-w-[390px] w-full rounded-3xl overflow-hidden shadow-2xl border-2 border-amber-400 bg-gradient-to-b from-[#991B1B] via-[#7F1D1D] to-[#450A0A] text-white">
+    <div class="lixi-pop relative max-w-[370px] max-h-[92vh] overflow-y-auto w-full rounded-3xl shadow-2xl border-2 border-amber-400 bg-gradient-to-b from-[#991B1B] via-[#7F1D1D] to-[#450A0A] text-white">
       <!-- Nút đóng -->
       <button type="button" onclick="closeLixiModal()" aria-label="Đóng popup lì xì" class="absolute top-3 right-3 z-10 w-8 h-8 rounded-full bg-black/30 hover:bg-black/50 border border-amber-300/40 text-amber-200 font-black text-sm flex items-center justify-center transition">
         ✕
@@ -1186,8 +1194,8 @@
         </h3>
       </div>
 
-      <!-- 6 Phong Bao Lì Xì (Grid 3x2) -->
-      <div id="lixi-grid" class="p-4 grid grid-cols-3 gap-2.5"></div>
+      <!-- 6 Phong Bao Lì Xì (Grid 3x2, tỉ lệ đứng 9:16) -->
+      <div id="lixi-grid" class="px-3.5 py-3 grid grid-cols-3 gap-2.5"></div>
 
       <!-- Kết quả sau khi chọn bao lì xì -->
       <div id="lixi-result" class="hidden px-4 pb-4 space-y-2.5">
@@ -1397,13 +1405,19 @@
 
       grid.innerHTML = currentLixiShuffled.map((prize, idx) => `
         <button type="button" id="lixi-env-${idx}" onclick="pickLixiEnvelope(${idx})"
-          class="lixi-envelope-idle group relative rounded-2xl bg-gradient-to-b from-red-600 via-red-700 to-[#5C0D0D] border-2 border-amber-300/90 p-2.5 pt-4 pb-3 flex flex-col items-center justify-between shadow-lg active:scale-95 transition"
-          style="animation-delay: ${idx * 0.15}s;">
-          <div class="w-full h-1.5 bg-amber-300/40 rounded-full mb-2"></div>
-          <div class="w-10 h-10 rounded-full bg-gradient-to-br from-amber-300 to-yellow-400 text-[#450A0A] font-black text-[11px] flex items-center justify-center shadow border border-white/60">
+          class="lixi-envelope-idle aspect-[9/16] w-full group relative overflow-hidden rounded-2xl bg-gradient-to-b from-red-600 via-red-700 to-[#5C0D0D] border-2 border-amber-300/95 p-2 flex flex-col items-center justify-between shadow-lg active:scale-95 transition"
+          style="animation-delay: ${idx * 0.25}s;">
+          <!-- Nắp phong bao lì xì dáng đứng -->
+          <div class="pointer-events-none absolute top-0 left-0 right-0 h-[27%] bg-gradient-to-b from-red-500 to-red-700 border-b-2 border-amber-300/80 rounded-b-[50%] shadow-sm"></div>
+          <!-- Viền chỉ vàng trang trí bên trong -->
+          <div class="pointer-events-none absolute inset-1.5 rounded-xl border border-amber-300/35"></div>
+          <span class="relative z-10 text-[8px] font-black tracking-[0.14em] text-amber-200/95 uppercase mt-0.5">TẾT 2026</span>
+          <div class="relative z-10 w-11 h-11 rounded-full bg-gradient-to-br from-amber-200 via-amber-300 to-yellow-500 text-[#450A0A] font-black text-[11.5px] flex items-center justify-center shadow-md border-2 border-white/80">
             ${LIXI_WORDS[idx]}
           </div>
-          <span class="mt-2 text-[10px] font-black text-amber-200 tracking-wide">MỞ BAO #${idx + 1}</span>
+          <div class="relative z-10 w-full text-center pb-0.5">
+            <span class="inline-block px-2 py-0.5 rounded-full bg-amber-300/20 border border-amber-300/40 text-[9.5px] font-black text-amber-200 tracking-wide">MỞ BAO #${idx + 1}</span>
+          </div>
         </button>
       `).join('');
     }
@@ -1418,25 +1432,33 @@
       try { localStorage.setItem('rowanto_d26_lixi_prize_id', winPrize.id); } catch (e) {}
       syncStickyPrice();
 
-      // Mở hiển thị tất cả 6 phong bao (làm nổi bật bao đã chọn)
+      // Mở hiển thị tất cả 6 phong bao (giữ tỉ lệ đứng 9:16 và làm nổi bật bao đã chọn)
       currentLixiShuffled.forEach((prize, idx) => {
         const btn = document.getElementById(`lixi-env-${idx}`);
         if (!btn) return;
         btn.classList.remove('lixi-envelope-idle');
+        btn.style.animationDelay = '';
         btn.disabled = true;
         if (idx === chosenIdx) {
-          btn.className = 'rounded-2xl bg-gradient-to-b from-amber-200 via-yellow-100 to-amber-300 border-2 border-white ring-4 ring-amber-400/60 p-2 py-3 flex flex-col items-center justify-center shadow-xl scale-[1.04] transition';
+          btn.className = 'aspect-[9/16] w-full relative overflow-hidden rounded-2xl bg-gradient-to-b from-amber-200 via-yellow-100 to-amber-300 border-2 border-white ring-4 ring-amber-400/70 p-2 py-3 flex flex-col items-center justify-between shadow-xl scale-[1.03] transition';
           btn.innerHTML = `
-            <span class="text-[9px] font-black uppercase bg-red-600 text-white px-1.5 py-0.5 rounded">TRÚNG</span>
-            <span class="mt-1 ${prize.id === 'freeship' ? 'text-[12px]' : 'text-[14px]'} font-black text-red-700 leading-tight">${prize.cardMain}</span>
-            <span class="text-[9px] font-extrabold text-[#450A0A]">${prize.cardSub}</span>
+            <div class="pointer-events-none absolute inset-1.5 rounded-xl border border-red-600/25"></div>
+            <span class="relative z-10 text-[9px] font-black uppercase bg-red-600 text-white px-2 py-0.5 rounded-full shadow-sm">TRÚNG LÌ XÌ</span>
+            <div class="relative z-10 flex flex-col items-center justify-center">
+              <span class="${prize.id === 'freeship' ? 'text-[12.5px]' : 'text-[17px]'} font-black text-red-700 leading-tight">${prize.cardMain}</span>
+              <span class="mt-0.5 text-[9.5px] font-extrabold text-[#450A0A]">${prize.cardSub}</span>
+            </div>
+            <span class="relative z-10 text-[8.5px] font-black text-red-800/80 uppercase tracking-wider">Đã nhận</span>
           `;
         } else {
-          btn.className = 'rounded-2xl bg-[#450A0A]/80 border border-amber-300/30 p-2 py-3 flex flex-col items-center justify-center opacity-60 transition';
+          btn.className = 'aspect-[9/16] w-full relative overflow-hidden rounded-2xl bg-[#450A0A]/85 border border-amber-300/30 p-2 py-3 flex flex-col items-center justify-between opacity-65 transition';
           btn.innerHTML = `
             <span class="text-[9px] font-bold text-amber-200/80">${LIXI_WORDS[idx]}</span>
-            <span class="mt-1 ${prize.id === 'freeship' ? 'text-[11px]' : 'text-[12.5px]'} font-black text-amber-300 leading-tight">${prize.cardMain}</span>
-            <span class="text-[8.5px] text-amber-100/75">${prize.cardSub}</span>
+            <div class="flex flex-col items-center justify-center">
+              <span class="${prize.id === 'freeship' ? 'text-[11px]' : 'text-[14px]'} font-black text-amber-300 leading-tight">${prize.cardMain}</span>
+              <span class="mt-0.5 text-[8.5px] text-amber-100/75">${prize.cardSub}</span>
+            </div>
+            <span class="text-[8px] text-amber-200/50 uppercase">Bao #${idx + 1}</span>
           `;
         }
       });
