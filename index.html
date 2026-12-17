@@ -304,7 +304,7 @@
         </a>
         <button type="button" id="hero-lixi-btn" onclick="openLixiModal()" class="mt-2 w-full py-2 rounded-xl bg-amber-100 hover:bg-amber-200 border border-amber-300 text-[#450A0A] text-[11.5px] font-extrabold flex items-center justify-center gap-1.5 transition active:scale-[0.98]">
           <span>🧧</span>
-          <span id="hero-lixi-btn-text">Mở Lì Xì Tết 50K – 200K + Freeship ngay</span>
+          <span id="hero-lixi-btn-text">Mở Lì Xì Tết may mắn ngay</span>
         </button>
       </div>
 
@@ -1043,7 +1043,7 @@
 
           <!-- Dòng Lì Xì Tết (tự động trừ hoặc bấm mở nhanh) -->
           <div id="order-lixi-row" class="bg-amber-50 border border-amber-300 rounded-xl px-3 py-2 flex items-center justify-between gap-2 text-[11.5px]">
-            <span class="font-bold text-[#450A0A]">🧧 Lì xì Tết (50K–200K + Freeship):</span>
+            <span class="font-bold text-[#450A0A]">🧧 Lì xì Tết may mắn:</span>
             <button type="button" id="order-lixi-action" onclick="openLixiModal()" class="font-black text-red-600 underline shrink-0">
               Mở bao ngay →
             </button>
@@ -1354,13 +1354,13 @@
         if (state.lixiPrize > 0) {
           lixiRowEl.innerHTML = `<span class="font-bold text-emerald-800">🧧 Lì xì Tết đã mở:</span><span class="font-black text-red-600">${formatVND(state.lixiPrize)} + Freeship</span>`;
         } else {
-          lixiRowEl.innerHTML = `<span class="font-bold text-[#450A0A]">🧧 Lì xì Tết (50K–200K + Freeship):</span><button type="button" id="order-lixi-action" onclick="openLixiModal()" class="font-black text-red-600 underline shrink-0">Mở bao ngay →</button>`;
+          lixiRowEl.innerHTML = `<span class="font-bold text-[#450A0A]">🧧 Lì xì Tết may mắn:</span><button type="button" id="order-lixi-action" onclick="openLixiModal()" class="font-black text-red-600 underline shrink-0">Mở bao ngay →</button>`;
         }
       }
       if (heroLixiText) {
         heroLixiText.textContent = state.lixiPrize > 0
           ? `Đã mở Lì Xì Tết ${formatVND(state.lixiPrize)} + Freeship`
-          : 'Mở Lì Xì Tết 50K – 200K + Freeship ngay';
+          : 'Mở Lì Xì Tết may mắn ngay';
       }
     }
 
