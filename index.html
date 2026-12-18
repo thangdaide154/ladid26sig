@@ -1559,6 +1559,102 @@
         });
     })();
 
+    // 1B. Tự động bắt Nguồn Ladipage, Nguồn Video Quảng Cáo & Tên Quảng Cáo từ URL (UTM / Meta Ads / TikTok)
+    const AD_TRACKING_META = (function captureOrderTrackingMeta() {
+      const storageKey = 'rowanto_d26_ad_tracking_v1';
+      let cached = {};
+      try {
+        cached = JSON.parse(sessionStorage.getItem(storageKey) || '{}') || {};
+      } catch (e) {}
+
+      const cleanUrl = window.location.protocol.startsWith('http')
+        ? (window.location.origin + window.location.pathname)
+        : window.location.href.split('?')[0];
+
+      const sp = new URLSearchParams(window.location.search);
+      const ladiOverride = sp.get('ladipage') || sp.get('ladi') || sp.get('source_page') || '';
+      const utmSource = sp.get('utm_source') || '';
+      const utmMedium = sp.get('utm_medium') || sp.get('placement') || '';
+      const utmCampaign = sp.get('utm_campaign') || sp.get('campaign_name') || sp.get('campaign') || '';
+      const adset = sp.get('adset_name') || sp.get('adset') || sp.get('nhom_qc') || sp.get('utm_term') || '';
+      const adNameParam = sp.get('ad_name') || sp.get('ten_qc') || sp.get('adname') || sp.get('utm_content') || sp.get('qc') || sp.get('ad') || sp.get('utm_ad') || '';
+      const videoParam = sp.get('video_source') || sp.get('nguon_video') || sp.get('video_url') || sp.get('video') || sp.get('utm_video') || sp.get('ad_video') || sp.get('video_id') || '';
+      const fbclid = sp.get('fbclid') || '';
+      const ttclid = sp.get('ttclid') || '';
+      const gclid = sp.get('gclid') || '';
+
+      const rawReferrer = (document.referrer && !document.referrer.startsWith(window.location.origin))
+        ? document.referrer
+        : (cached.rawReferrer || '');
+
+      const hasQueryMeta = Boolean(ladiOverride || utmSource || utmMedium || utmCampaign || adset || adNameParam || videoParam || fbclid || ttclid || gclid);
+
+      const merged = {
+        ladiUrl: ladiOverride || cleanUrl || cached.ladiUrl || 'https://d26sig.rexin.vn/',
+        utmSource: hasQueryMeta ? utmSource : (cached.utmSource || ''),
+        utmMedium: hasQueryMeta ? utmMedium : (cached.utmMedium || ''),
+        utmCampaign: hasQueryMeta ? utmCampaign : (cached.utmCampaign || ''),
+        adset: hasQueryMeta ? adset : (cached.adset || ''),
+        adNameParam: hasQueryMeta ? adNameParam : (cached.adNameParam || ''),
+        videoParam: hasQueryMeta ? videoParam : (cached.videoParam || ''),
+        fbclid: hasQueryMeta ? fbclid : (cached.fbclid || ''),
+        ttclid: hasQueryMeta ? ttclid : (cached.ttclid || ''),
+        gclid: hasQueryMeta ? gclid : (cached.gclid || ''),
+        rawReferrer
+      };
+
+      try { sessionStorage.setItem(storageKey, JSON.stringify(merged)); } catch (e) {}
+
+      // 1) Nguồn ladipage
+      const ladiSource = merged.ladiUrl;
+
+      // 2) Nguồn video quảng cáo khách hàng xem rồi đặt hàng
+      const videoParts = [];
+      let platformLabel = merged.utmSource || '';
+      if (!platformLabel) {
+        if (merged.fbclid) platformLabel = 'Facebook Ads (fbclid)';
+        else if (merged.ttclid) platformLabel = 'TikTok Ads (ttclid)';
+        else if (merged.gclid) platformLabel = 'Google Ads (gclid)';
+      }
+      if (platformLabel && merged.utmMedium) {
+        videoParts.push(`${platformLabel} (${merged.utmMedium})`);
+      } else if (platformLabel) {
+        videoParts.push(platformLabel);
+      } else if (merged.utmMedium) {
+        videoParts.push(merged.utmMedium);
+      }
+      if (merged.videoParam) videoParts.push(`Video: ${merged.videoParam}`);
+      if (!videoParts.length && merged.rawReferrer) videoParts.push(`Từ: ${merged.rawReferrer}`);
+      const videoSource = videoParts.length ? videoParts.join(' | ') : 'Truy cập trực tiếp (chưa gắn nguồn video)';
+
+      // 3) Tên quảng cáo khách hàng xem rồi đặt hàng
+      let adName = merged.adNameParam || '';
+      if (adName && merged.utmCampaign && !adName.includes(merged.utmCampaign)) {
+        adName = `${adName} (Chiến dịch: ${merged.utmCampaign})`;
+      } else if (!adName && merged.utmCampaign) {
+        adName = `Chiến dịch: ${merged.utmCampaign}${merged.adset ? ' | Nhóm: ' + merged.adset : ''}`;
+      } else if (!adName && merged.adset) {
+        adName = `Nhóm QC: ${merged.adset}`;
+      }
+      if (!adName) {
+        adName = merged.fbclid
+          ? 'Facebook Ads (chưa gắn UTM tên QC)'
+          : (merged.ttclid ? 'TikTok Ads (chưa gắn UTM tên QC)' : 'Chưa gắn tên QC (truy cập trực tiếp)');
+      }
+
+      return { ladiSource, videoSource, adName };
+    })();
+
+    function buildFormattedOrderNote(userNote) {
+      const cleanNote = String(userNote || '').trim();
+      return [
+        `- Ghi chú KH: ${cleanNote || 'Không có'}`,
+        `- Nguồn ladipage: ${AD_TRACKING_META.ladiSource}`,
+        `- Nguồn video QC: ${AD_TRACKING_META.videoSource}`,
+        `- Tên quảng cáo: ${AD_TRACKING_META.adName}`
+      ].join('\n');
+    }
+
     // 2. Countdown Flash Sale (2h 48m lặp lại liên tục)
     (function startCountdown() {
       let totalSeconds = 2 * 3600 + 48 * 60 + 15;
@@ -1726,7 +1822,8 @@
       const name = document.getElementById('cust-name').value.trim();
       const phone = document.getElementById('cust-phone').value.trim();
       const address = document.getElementById('cust-address').value.trim();
-      const note = document.getElementById('cust-note').value.trim();
+      const userNote = document.getElementById('cust-note').value.trim();
+      const note = buildFormattedOrderNote(userNote);
       const pricingState = getOrderPricingState();
       const productVal = pricingState.productLabel;
       const orderValue = pricingState.totalSale;
@@ -1755,7 +1852,7 @@
             `📞 <b>Số điện thoại:</b> ${esc(phone)}\n` +
             `📦 <b>Sản phẩm &amp; Giá:</b> ${esc(productVal)}\n` +
             `🏠 <b>Địa chỉ nhận hàng:</b> ${esc(address)}\n` +
-            `📝 <b>Ghi chú:</b> ${esc(note || 'Không có')}\n` +
+            `📝 <b>Ghi chú:</b>\n${esc(note)}\n` +
             `🌐 <b>IP đơn hàng:</b> ${esc(clientIP)}\n` +
             `⏰ <b>Thời gian đặt:</b> ${esc(orderTime)}\n` +
             `━━━━━━━━━━━━━━━━━━━━\n` +
